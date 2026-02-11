@@ -1,0 +1,195 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: kkkiiiirran/backend-tutor-agent
+    source: https://github.com/kkkiiiirran/backend-tutor-agent
+    branch: main
+    commit: "b4b98b3b"
+    scope: [main.py, tutor_agent/agent.py, tutor_agent/sub_agents/MathAgent/agent.py, tutor_agent/sub_agents/MathAgent/helper_calculator.py,
+      tutor_agent/sub_agents/PhysicsAgent/agent.py, tutor_agent/sub_agents/PhysicsAgent/helper.py, tutor_agent/sub_agents/PhysicsAgent/helper2.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:56:28Z'
+    url: https://a2as.org/certified/agents/kkkiiiirran/backend-tutor-agent
+  signatures:
+    digest: sha256:_PZcJ-SoIqOQdKZeylYN-d43XCz1xc21FmhN7Pb4hH4
+    key: ed25519:031XlDefF1CHRt8J2eVgGxrAwJrWU-lCbBn2nG6wkKY
+    sig: ed25519:equgE4oxCawbdnCaGFeAieyZDxfn0DV9CMlUkph8WG-cELwVhtv-7MF6Fm0e8AypADSZKVJ_w1MrfGivtEXtCw
+
+agents:
+  MathAgent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [parse_equation]
+    params:
+      name: MathAgent
+      description: DESCRIPTION
+      instruction: INSTRUCTION
+  PhysicsAgent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [convert_units, find_constant]
+    params:
+      name: PhysicsAgent
+      description: DES
+      instruction: INS
+  tutor_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    params:
+      name: tutor_agent
+      description: Tutor Agent
+      instruction: INS
+      sub_agents: [PhysicsAgent, MathAgent]
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [MathAgent, PhysicsAgent, tutor_agent]
+
+tools:
+  convert_units:
+    type: function
+    agents: [PhysicsAgent]
+    params:
+      description: |-
+        Convert length units between meters, centimeters, and millimeters.
+
+        Args:
+            value (float): The numerical value to convert.
+            from_unit (str): The unit to convert from ('m', 'cm', 'mm').
+            to_unit (str): The unit to convert to ('m', 'cm', 'mm').
+
+        Returns:
+            float: The converted value.
+  find_constant:
+    type: function
+    agents: [PhysicsAgent]
+  parse_equation:
+    type: function
+    agents: [MathAgent]
+
+teams:
+  tutor_agent:
+    type: hierarchy
+    agents: [tutor_agent, PhysicsAgent, MathAgent]
+
+imports:
+  add_user_query_to_history: utils.add_user_query_to_history
+  agent: agent
+  Agent: google.adk.agents.Agent
+  apart: sympy.apart
+  BaseModel: pydantic.BaseModel
+  call_agent_async: utils.call_agent_async
+  convert_units: helper.convert_units
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  Eq: sympy.Eq
+  expand: sympy.expand
+  factor: sympy.factor
+  FastAPI: fastapi.FastAPI
+  find_constant: helper2.find_constant
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  json: json
+  latex: sympy.latex
+  Literal: typing.Literal
+  load_dotenv: dotenv.load_dotenv
+  MathAgent: sub_agents.MathAgent.agent.MathAgent
+  mode: turtle.mode
+  os: os
+  parse_equation: helper_calculator.parse_equation
+  parse_expr: sympy.parse_expr
+  PhysicsAgent: sub_agents.PhysicsAgent.agent.PhysicsAgent
+  PrecisionExhausted: sympy.core.evalf.PrecisionExhausted
+  Runner: google.adk.runners.Runner
+  simplify: sympy.simplify
+  solve: sympy.solve
+  SympifyError: sympy.core.sympify.SympifyError
+  together: sympy.together
+  tutor_agent: tutor_agent.agent.tutor_agent
+  UnitRegistry: pint.UnitRegistry
+
+functions:
+  ask_question:
+    type: async
+    module: main
+    args: [req]
+  convert_units:
+    type: sync
+    module: tutor_agent.sub_agents.PhysicsAgent.helper
+    args: [value, from_unit, to_unit]
+    params:
+      returns: dict
+  find_constant:
+    type: sync
+    module: tutor_agent.sub_agents.PhysicsAgent.helper2
+    args: [query]
+    params:
+      returns: dict
+  parse_equation:
+    type: sync
+    module: tutor_agent.sub_agents.MathAgent.helper_calculator
+    args: [expr_str]
+    params:
+      returns: dict
+  root:
+    type: async
+    module: main
+  startup_event:
+    type: async
+    module: main
+
+variables:
+  APP_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [main]
+  GOOGLE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [tutor_agent.sub_agents.MathAgent.agent, tutor_agent.sub_agents.PhysicsAgent.agent, main, tutor_agent.agent]
+  USER_ID:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [main]
+
+files:
+  agent_description.txt:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [current_dir, agent_description.txt]
+  agent_role.txt:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [current_dir, agent_role.txt]
+  constants.json:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [current_dir, constants.json]
+  description.txt:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [current_dir, description.txt]
+  role_path:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open, json.load]
+      alias: [f]
+  tutor_role.txt:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [current_dir, tutor_role.txt]
